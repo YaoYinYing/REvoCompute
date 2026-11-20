@@ -1249,3 +1249,44 @@ def test_browser_generated_specification_uses_the_same_core_security_profile(mon
     assert response.get_json()["errors"][0]["code"] == "input_logical_type_invalid"
     assert module.task_store.list_tasks() == []
     assert queued == []
+
+
+def test_parameter_rejection_names_the_offending_field(monkeypatch, tmp_path):
+    """A field-level refusal must carry the server's own detail, not the category.
+
+    The envelope's ``error`` is the category ("Validation failed"); the specific
+    reason lives in ``details[0].message``. Projecting the category as the finding
+    message leaves the Create Task surface with nothing to fix.
+    """
+    module = _load_pssm_module(monkeypatch, tmp_path, extra_env={"RUNNER_UID": "1234", "RUNNER_GID": "5678"})
+    import revocompute.routes  # noqa: F401  (installs the runner registry snapshot)
+
+    base, runner = module.task_runtime._get_task_type("cpu_runner")
+    conftest._inject_task_type(
+        module,
+        replace(
+            base,
+            name="numeric_task",
+            inputs=(TaskInputRole("structure", "Structure", "protein_structure", ("pdb",), 1, 1),),
+            params=(),
+            schema={
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"lag": {"type": "number", "minimum": 0}},
+            },
+        ),
+        runner,
+    )
+
+    response = module.app.test_client().post(
+        "/compute/api/preflight/numeric_task",
+        headers=_test_client_auth(module),
+        data={"task_type": "numeric_task", "params[lag]": "not-a-number"},
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 400
+    finding = response.get_json()["errors"][0]
+    assert finding["code"] == "contract_invalid"
+    assert "lag" in finding["message"]
+    assert finding["message"] != "Validation failed"
