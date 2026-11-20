@@ -27,7 +27,7 @@ def test_hydra_command_uses_pinned_option_names(tmp_path):
         f'hf_ckpt_path={weights}', f'hydra.run.dir={tmp_path / "out" / "hydra"}',
     ]
     assert not any(arg.startswith('--') for arg in argv)
-    for values in [(0, 1, 0), (1, 501, 0), (1, 1, -1)]:
+    for values in [(0, 60, 0), (1, 59, 0), (1, 61, 0), (1, 60, -1)]:
         try:
             adapter.build_command(tmp_path / 'in', tmp_path / 'out', *values)
         except ValueError:
