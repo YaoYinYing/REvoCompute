@@ -1,15 +1,32 @@
 Bootstrap: docker
-From: python:3.11-slim
+From: nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
 
 %files
     mpnn/requirements.txt /opt/mpnn-requirements.txt
     mpnn/run.sh /app/revocompute/run.sh
 
 %post
-    apt-get update
-    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git build-essential
+    set -e
+    retry() {
+        attempt=1
+        until "$@"; do
+            test "$attempt" -ge 10 && return 1
+            sleep $((attempt * 5))
+            attempt=$((attempt + 1))
+        done
+    }
+    # The CUDA base carries its own apt source; drop it so a dead repo cannot
+    # block the dependency install. The internal proxy rate-limits parallel
+    # fetches, so each apt command is retried as a whole.
+    rm -f /etc/apt/sources.list.d/cuda*.list
+    export DEBIAN_FRONTEND=noninteractive
+    retry apt-get -o Acquire::Retries=5 update
+    retry apt-get -o Acquire::Retries=5 install -y --no-install-recommends software-properties-common git build-essential
+    add-apt-repository -y ppa:deadsnakes/ppa
+    retry apt-get -o Acquire::Retries=5 update
+    retry apt-get -o Acquire::Retries=5 install -y --no-install-recommends python3.11 python3.11-venv python3.11-dev
     rm -rf /var/lib/apt/lists/*
-    python -m venv /opt/venv
+    python3.11 -m venv /opt/venv
     /opt/venv/bin/pip install --no-cache-dir uv
     git init /opt/ProteinMPNN
     git -C /opt/ProteinMPNN remote add origin https://github.com/YaoYinYing/ProteinMPNN.git
@@ -33,7 +50,7 @@ From: python:3.11-slim
     git -C /opt/LASErMPNN fetch --depth 1 origin 5df210fced6764d83f01425d1fc4319a22b70c2a
     git -C /opt/LASErMPNN checkout --detach FETCH_HEAD
     rm -rf /opt/LASErMPNN/.git /opt/LASErMPNN/model_weights/pretrained_ligand_encoder_weights.pt /opt/LASErMPNN/model_weights/soluble_weights_no_heldout_drop_clusters_optstep_65000.pt
-    /opt/venv/bin/uv pip install --python /opt/venv/bin/python --no-cache -r /opt/mpnn-requirements.txt --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple --index-strategy unsafe-best-match
+    /opt/venv/bin/uv pip install --python /opt/venv/bin/python --no-cache -r /opt/mpnn-requirements.txt --index-url https://download.pytorch.org/whl/cu121 --extra-index-url https://pypi.org/simple --index-strategy unsafe-best-match
     /opt/venv/bin/uv pip install --python /opt/venv/bin/python --no-cache --no-deps git+https://github.com/YaoYinYing/ThermoMPNN-D.git@6ec15ae8d870fc70748e6d4f0c8c5555c076efd1
     chmod +x /app/revocompute/run.sh
     # Reserved Runtime Bundle mount point.  This image is the *environment*;
@@ -45,10 +62,25 @@ From: python:3.11-slim
 %environment
     export PATH=/opt/venv/bin:$PATH MPNN_PATH=/opt/ProteinMPNN LIGANDMPNN_PATH=/opt/LigandMPNN LASERMPNN_PATH=/opt/LASErMPNN
     export HYPERMPNN_WEIGHTS=/app/revocompute/hypermpnn_weights
+    # Bound the numeric thread pool for direct Python use. run.sh raises both
+    # OMP and MKL to SLURM_CPUS_PER_TASK for scheduled inference. MKL is left
+    # unset so an explicit OMP_NUM_THREADS controls the intra-op pool.
+    : "${OMP_NUM_THREADS:=1}"
+    export OMP_NUM_THREADS
     export HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= http_proxy= https_proxy= all_proxy= NO_PROXY= no_proxy=
 
 %test
-    python -c 'import torch'
+    set -e
+    # Environment validity only: the pinned CUDA/PyTorch ABI and the compiled
+    # extension wheels the models import. No GPU is present at build time.
+    python - <<'PY'
+import torch
+import torch_cluster  # noqa: F401 -- cu121 extension wheel
+import torch_scatter  # noqa: F401 -- cu121 extension wheel
+
+assert torch.__version__ == "2.2.1+cu121", torch.__version__
+assert torch.version.cuda == "12.1", torch.version.cuda
+PY
     test -d /opt/ProteinMPNN
     test -d /opt/LigandMPNN
     test -x /app/revocompute/run.sh

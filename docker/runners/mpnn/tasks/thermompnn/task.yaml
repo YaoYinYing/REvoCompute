@@ -112,3 +112,4 @@ parameters:
       type: boolean
       description: Applies the upstream secondary-structure penalty to mutation scores.
       default: false
+gpus: true

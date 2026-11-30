@@ -169,3 +169,4 @@ parameters:
       enum:
       - 0
       - 1
+gpus: true

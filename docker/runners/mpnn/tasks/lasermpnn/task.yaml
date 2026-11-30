@@ -216,3 +216,4 @@ parameters:
       description: Excludes charged amino acids from sampling at ligand first-shell
         positions.
       default: false
+gpus: true
