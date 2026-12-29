@@ -1,0 +1,17 @@
+{
+  "name": "tiny_b",
+  "modelSeeds": [2],
+  "sequences": [
+    {
+      "protein": {
+        "id": "A",
+        "sequence": "ACDEFGHIKLMNPQRSTVWYACDEFGHIKL",
+        "unpairedMsa": "",
+        "pairedMsa": "",
+        "templates": []
+      }
+    }
+  ],
+  "dialect": "alphafold3",
+  "version": 1
+}

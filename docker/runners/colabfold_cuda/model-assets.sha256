@@ -1,0 +1,7 @@
+# Files the colabfold_cuda adapter verifies before every task, relative to the
+# read-only weight mount. The model blob and CCD dictionary come from the
+# af3-any-model Hugging Face release pinned by upstream fetch.h; .source records
+# the upstream cache identity so the binary never fetches at runtime.
+90d297a198ad60ac6e2ad46128e1bfa85be1bb11af7739e2dd932aa274e8d065  af3am-af3/af3.int8.bin.zst
+2bb44d4cd1c8c329c852841a029264b2a53116f7fe48c55ac18e375d4d10367e  af3am-af3/.source
+5de4eac252d7c75ee031de4ebb116dcb8ead033187314e8e25f6604e0ae18311  ccd/components.cif

@@ -1,0 +1,201 @@
+id: cf_af3
+display_name: AlphaFold 3 (cf-af3)
+category: structure
+citations:
+- num: 1
+  doi: 10.1038/s41586-024-07487-w
+  bibtex: >-
+    @article{Abramson_2024, title={Accurate structure prediction of biomolecular interactions with AlphaFold 3}, volume={630}, ISSN={1476-4687}, url={http://dx.doi.org/10.1038/s41586-024-07487-w}, DOI={10.1038/s41586-024-07487-w}, number={8016}, journal={Nature}, publisher={Springer Science and Business Media LLC}, author={Abramson, Josh and Adler, Jonas and Dunger, Jack and Evans, Richard and Green, Tim and Pritzel, Alexander and Ronneberger, Olaf and Willmore, Lindsay and Ballard, Andrew J. and Bambrick, Joshua and Bodenstein, Sebastian W. and Evans, David A. and Hung, Chia-Chun and O’Neill, Michael and Reiman, David and Tunyasuvunakool, Kathryn and Wu, Zachary and Žemgulytė, Akvilė and Arvaniti, Eirini and Beattie, Charles and Bertolli, Ottavia and Bridgland, Alex and Cherepanov, Alexey and Congreve, Miles and Cowen-Rivers, Alexander I. and Cowie, Andrew and Figurnov, Michael and Fuchs, Fabian B. and Gladman, Hannah and Jain, Rishub and Khan, Yousuf A. and Low, Caroline M. R. and Perlin, Kuba and Potapenko, Anna and Savy, Pascal and Singh, Sukhdeep and Stecula, Adrian and Thillaisundaram, Ashok and Tong, Catherine and Yakneen, Sergei and Zhong, Ellen D. and Zielinski, Michal and Žídek, Augustin and Bapst, Victor and Kohli, Pushmeet and Jaderberg, Max and Hassabis, Demis and Jumper, John M.}, year={2024}, month=May, pages={493–500} }
+
+inputs:
+  specification:
+    title: AlphaFold 3 inputs
+    type: alphafold3_specification
+    cardinality: {min: 1, max: 32}
+    formats: [json]
+    description: One or more independent AlphaFold 3 JSON documents. Each file is
+      one persistent member; a file may describe a multi-chain complex or declare
+      multiple modelSeeds, which remain one member with multiple samples.
+gpus: true
+requires_network: false
+execution:
+  batch_size: 1
+  max_item_attempts: 1
+  max_runtime_restarts: 1
+resource_adaptation:
+  stage: observe
+stage_markers:
+  cf_af3: AlphaFold 3 inference
+  inference: AlphaFold 3 resident inference
+  output_validation: Prediction output validation
+use_when: Use this for AlphaFold 3 predictions from one or more upstream AlphaFold
+  3 JSON documents, including protein, nucleic-acid, ligand, ion, or modified-residue
+  complexes, with resident-model execution across independent members.
+input_summary: One or more current AlphaFold 3 JSON documents, each declaring its
+  own sequences, modelSeeds, and inline MSA/template content. Empty `unpairedMsa`
+  and `pairedMsa` fields with an empty `templates` list select single-sequence
+  prediction. Each uploaded file is an independent member; a multi-chain complex
+  or multi-seed request inside one file stays one member.
+output_summary: Per-member ranked mmCIF structures, confidence data, ranking scores,
+  terms notice, and provenance, plus a deterministic batch summary and durable
+  per-member outcome manifest.
+considerations:
+- "This Task runs the pinned sokrypton/colabfold-cuda `cf-af3` binary with the
+  `af3` checkpoint only. Other model checkpoints supported by the upstream binary
+  are not exposed because their licences differ. The weights are Google DeepMind's
+  AlphaFold 3 model parameters and remain subject to the AlphaFold 3 Model
+  Parameters Terms of Use; the Runner records acceptance and publishes the terms
+  notice with every member."
+- "Inference is offline: weights and the local CCD dictionary are mounted
+  read-only, and no MSA or template search is performed. Supply alignments and
+  templates inline in the JSON; file-referencing fields such as `unpairedMsaPath`,
+  `pairedMsaPath`, and `mmcifPath` are refused rather than read from disk."
+- "Each JSON member is an independent persistent work item. A member that fails
+  does not stop later members; completed members are committed atomically and
+  resume is keyed to the immutable input snapshot. Out-of-memory and fatal CUDA
+  faults that end the resident process fail that member; the server is rebuilt
+  within the Task's bounded runtime-restart budget so later members continue,
+  and members remaining after the budget is exhausted fail without further
+  restarts."
+- "Within a resident process, later members may have slightly less device-memory
+  headroom than the first and can take the native binary's memory-saving paths.
+  Per-member results are preserved, but byte-identical equivalence between a
+  later member and an isolated cold fold is not guaranteed."
+- "Predictions are computational estimates whose confidence measures and biological
+  context require scientific interpretation."
+input_workspace:
+  steps:
+  - id: material
+    title: Provide the molecular system
+    description: Upload one or more AlphaFold 3 JSON input documents, or build one
+      with the BioNuTA workbench.
+    capabilities:
+    - plugin: files
+      id: source_files
+      title: AlphaFold 3 JSON inputs
+    - plugin: input-builder
+      id: bionuta_builder
+      title: Build with BioNuTA
+      description: Assemble an AlphaFold 3 JSON input in the shared BioNuTA workbench,
+        or upload prepared documents above. Generating binds the JSON to the specification
+        role; a later upload through the file field replaces it.
+      options:
+        builder: bionuta
+        target: alphafold3
+        outputs:
+          input: specification
+  - id: settings
+    title: Set the prediction
+    description: Choose the recycling and sample controls
+    capabilities:
+    - plugin: parameters
+      id: task_parameters
+      title: AlphaFold 3 settings
+  - id: review
+    title: Review and run
+    description: Check the uploaded JSON before creating the task snapshot.
+    capabilities:
+    - plugin: review
+      id: submission_review
+      title: Review
+      options:
+        show_paths: true
+summary: AlphaFold 3 biomolecular structure prediction with resident multi-member execution.
+parameters:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  additionalProperties: false
+  properties:
+    num_recycles:
+      type: integer
+      description: Number of model recycling iterations used to refine each prediction.
+      minimum: 1
+      maximum: 100
+      default: 10
+    num_diffusion_samples:
+      type: integer
+      description: Number of structure samples generated by the diffusion head for
+        each model seed.
+      minimum: 1
+      maximum: 100
+      default: 5
+    save_embeddings:
+      type: boolean
+      description: Publishes single and pair model embeddings in the prediction output.
+      default: false
+    save_distogram:
+      type: boolean
+      description: Publishes the predicted inter-residue distance distribution in
+        the output.
+      default: false
+result_workspace:
+  views:
+  - plugin: candidate-collection
+    id: predicted_structures
+    role: primary
+    title: Predicted structures
+    description: AlphaFold 3 structure candidates in mmCIF format, including the
+      top-ranked model at each member root and every seed/sample candidate.
+    sources:
+      candidates:
+      - glob: '*/*_model.cif'
+        required: true
+    mapping: {}
+  - plugin: scalar-summary
+    id: confidence_summary
+    role: evidence
+    title: Structure confidence
+    description: Global confidence measures emitted by AlphaFold 3 for each predicted
+      structure.
+    sources:
+      data:
+      - glob: '*/*_summary_confidences.json'
+        required: true
+    mapping:
+      fields:
+      - path: ptm
+        label: pTM
+        unit: score
+        direction: higher
+      - path: iptm
+        label: ipTM
+        unit: score
+        direction: higher
+        nullable: true
+      - path: ranking_score
+        label: Ranking score
+        unit: score
+        direction: higher
+      - path: fraction_disordered
+        label: Fraction disordered
+        unit: fraction
+        direction: lower
+      - path: has_clash
+        label: Has clash
+        unit: flag
+        direction: lower
+  - plugin: evidence-bundle
+    id: prediction_data
+    role: evidence
+    title: Prediction data and provenance
+    description: Ranking, full confidence, terms notice, per-member provenance, optional
+      model arrays, and the deterministic batch summary retained with the prediction.
+    sources:
+      items:
+      - glob: '*/*_ranking_scores.csv'
+        required: true
+      - glob: '*/*_confidences.json'
+        required: true
+      - glob: '*/TERMS_OF_USE.md'
+        required: true
+      - glob: '*/provenance.json'
+        required: true
+      - path: batch_summary.json
+        required: false
+      - glob: '*/*_single_embeddings.npy'
+        required: false
+      - glob: '*/*_pair_embeddings.npy'
+        required: false
+      - glob: '*/*_distogram.npy'
+        required: false
+    mapping: {}

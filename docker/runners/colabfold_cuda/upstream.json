@@ -1,0 +1,34 @@
+{
+  "repository": "https://github.com/sokrypton/colabfold-cuda",
+  "upstream_version": "unversioned main pin",
+  "upstream_commit": "0f3d236d61c9ad916d27fa5ab3e7cd1f406706ce",
+  "upstream_commit_date": "2026-12-29",
+  "submodule": {
+    "repository": "https://github.com/sokrypton/colabfold-cpp",
+    "path": "cpp",
+    "commit": "cbd0adca428ceefd55e8bfb8e9b69a58295dc79e"
+  },
+  "install_method": "source at upstream_commit with cpp submodule at its pinned commit; bash build.sh af3 --archs=\"80\"",
+  "code_license": "Beerware",
+  "model_weights_license": "AlphaFold 3 model parameters: Google DeepMind AlphaFold 3 Model Parameters Terms of Use (academic non-commercial); code is Beerware",
+  "model": "af3",
+  "weights_acceptance_flag": "--accept-model-terms=alphafold3",
+  "runtime_network": false,
+  "python_requires": ">=3.12 (adapter only; the upstream binary needs no Python)",
+  "cuda_minor": "12.8",
+  "gpu_architectures_built": ["80"],
+  "base_image": "nvidia/cuda:12.8.1-devel-ubuntu24.04",
+  "weights": {
+    "channel": "https://huggingface.co/sokrypton/af3-any-model",
+    "resolved_revision": "254b52faad9d24f1c5e8e9d5791ff5213c221fe9",
+    "source_identity_commit": "98f787eacd6e49cdba88e044622773a8702f03fe",
+    "blob": "af3am-af3/af3.int8.bin.zst",
+    "blob_size": 350126995,
+    "blob_sha256": "90d297a198ad60ac6e2ad46128e1bfa85be1bb11af7739e2dd932aa274e8d065",
+    "ccd": "ccd/components.cif",
+    "ccd_size": 530201466,
+    "ccd_sha256": "5de4eac252d7c75ee031de4ebb116dcb8ead033187314e8e25f6604e0ae18311"
+  },
+  "citation_doi": "10.1038/s41586-024-07487-w",
+  "notes": "Only the upstream af3 port and the af3 checkpoint are exposed. The binary is compiled for A100 (sm_80) with CUDA 12.8; another GPU architecture requires an explicit rebuild. Weights and the whole CCD dictionary are mounted read-only and pre-decompressed (.raw shards with done marker); the resident cf-af3 server loads them once per task and each work item is folded by a cf-af3 client handing a job to that server."
+}

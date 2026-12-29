@@ -665,7 +665,13 @@ def discover_plugins(runners_dir: str, enabled: set[str] | None = None) -> None:
             declared_policies = load_policy_documents(resolved_policy_path)
             for policy_id, policy in declared_policies.items():
                 if policy_id in policies:
-                    raise ValueError(f"Duplicate access policy identifier: {policy_id!r}")
+                    # Two families may share one policy document (for example
+                    # two runners over the same restricted model parameters).
+                    # Identical declarations are one policy; divergent ones
+                    # under one ID are refused.
+                    if policies[policy_id] != policy:
+                        raise ValueError(f"Duplicate access policy identifier: {policy_id!r}")
+                    continue
                 policies[policy_id] = policy
                 manager.register_contribution(family_id, "access_policies", policy_id, policy)
         runtime_data = dict(manifest_obj.runtime)

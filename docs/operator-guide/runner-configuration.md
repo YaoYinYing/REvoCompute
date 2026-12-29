@@ -158,3 +158,18 @@ model parameters and generated outputs have separate upstream terms. An
 entitlement records operator authorization and is not a determination of legal
 eligibility. See the current official [AlphaFold 3 Model Parameters Terms of
 Use](https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md).
+
+
+`colabfold_cuda` is a separate runtime family with one `cf_af3` Task. It wraps
+the pinned native `sokrypton/colabfold-cuda` `cf-af3` binary with a standard
+library adapter and keeps one resident `--serve` process per GPU allocation
+rather than loading the model once per input. Each uploaded AlphaFold 3 JSON
+document is a persistent work item: completed members commit atomically and
+resume from the immutable input snapshot. An out-of-memory member fails as a
+resource failure and a fatal CUDA fault fails that member; when either ends the
+resident process, the adapter rebuilds it within the Task's bounded
+runtime-restart budget so later members continue, and members remaining after
+that budget fail without another restart. Model parameters and the local CCD
+dictionary are read-only mounts under `/mnt/db/weights/colabfold-cuda`; the Task
+shares the `alphafold3_noncommercial` entitlement and AlphaFold 3 model
+parameter terms, while the pinned upstream source is Beerware licensed.
