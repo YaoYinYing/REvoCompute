@@ -3,7 +3,7 @@ From: nvidia/cuda:13.0.3-cudnn-runtime-ubuntu24.04@sha256:14f6d08d1cd4a96effbfe3
 
 %labels
     org.opencontainers.image.source https://github.com/RosettaCommons/RFD4-Proteina
-    org.opencontainers.image.revision 68058693cb88762a8aaf806571e13b291ce6318a
+    org.opencontainers.image.revision f9c7483ecdb9057bd0d54b0ee6acc38c1903cc36
     org.opencontainers.image.licenses BSD-3-Clause
 
 %files
@@ -33,7 +33,7 @@ From: nvidia/cuda:13.0.3-cudnn-runtime-ubuntu24.04@sha256:14f6d08d1cd4a96effbfe3
         /opt/rfd4-requirements.lock
     git init /opt/RFD4-Proteina
     git -C /opt/RFD4-Proteina remote add origin https://github.com/RosettaCommons/RFD4-Proteina.git
-    git -C /opt/RFD4-Proteina fetch --depth 1 origin 68058693cb88762a8aaf806571e13b291ce6318a
+    git -C /opt/RFD4-Proteina fetch --depth 1 origin f9c7483ecdb9057bd0d54b0ee6acc38c1903cc36
     git -C /opt/RFD4-Proteina checkout --detach FETCH_HEAD
     /opt/venv/bin/uv pip install --python /opt/venv/bin/python --no-cache \
         --no-build-isolation --no-deps /opt/RFD4-Proteina
