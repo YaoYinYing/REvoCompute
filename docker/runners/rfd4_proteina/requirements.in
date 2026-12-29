@@ -1,7 +1,7 @@
 # Dependencies of RosettaCommons/RFD4-Proteina@68058693cb88762a8aaf806571e13b291ce6318a,
-# copied from its pyproject.toml: the project dependencies plus the all-cuda12
-# extra. The pinned upstream selects cu12 with `--extra all-cuda12
-# --torch-backend cu126`; this lock uses the same profile so the CUDA 12.6 base
+# copied from its pyproject.toml: the project dependencies plus the all-cuda13
+# extra. The pinned upstream selects cu13 with `--extra all-cuda13
+# --torch-backend cu130`; this lock uses the same profile so the CUDA 13.0 base
 # image and the compiled wheels share one CUDA minor.
 atomworks[ml,openbabel]>=3.0.4,<4
 biotite>=1.6.0
@@ -29,16 +29,24 @@ fire
 networkx
 anarcii>=2.0.8,<3
 assertpy
-# all-cuda12 extra: fused cuEquivariance kernels and TMol CUDA operators.
-tmol[cu12]>=0.2.0,<0.3; sys_platform == 'linux'
+# all-cuda13 extra: fused cuEquivariance kernels, TMol CUDA operators, and the
+# BioIR runtime.
+tmol[cu13]>=0.2.0,<0.3; sys_platform == 'linux'
 posebusters
 matplotlib
 scikit-learn
 boto3>=1.34,<2
+# PyTorch's CuTe RMSNorm kernels require both CUTLASS DSL and TVM FFI.
+apache-tvm-ffi>=0.1.14,<0.2; sys_platform == 'linux'
+cuda-core>=1.0.1,<2; sys_platform == 'linux'
+cuda-python>=13.3.1,<14; sys_platform == 'linux'
+nvidia-cutlass-dsl>=4.5.2,<4.6; sys_platform == 'linux'
+nvidia-cutlass-dsl-libs-base>=4.5.2,<4.6; sys_platform == 'linux'
 cuequivariance>=0.13.0,<0.14; sys_platform == 'linux'
 cuequivariance-torch>=0.13.0,<0.14; sys_platform == 'linux'
-cuequivariance-ops-cu12>=0.13.0,<0.14; sys_platform == 'linux'
-cuequivariance-ops-torch-cu12>=0.13.0,<0.14; sys_platform == 'linux'
+cuequivariance-ops-cu13>=0.13.0,<0.14; sys_platform == 'linux'
+cuequivariance-ops-torch-cu13>=0.13.0,<0.14; sys_platform == 'linux'
+bionemo-ir>=0.2.1,<0.3; sys_platform == 'linux'
 # Pinned build backend so the upstream wheel builds with --no-build-isolation
 # from this same hash-locked closure.
 hatchling>=1.27,<2
