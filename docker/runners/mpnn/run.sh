@@ -1,9 +1,9 @@
 #!/bin/bash
 set -e
-# Slurm --cpus-per-task constrains accounting, not the OpenMP/MKL pools. Torch
-# otherwise starts one intra-op thread per core in every process.
-export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-8}"
-export MKL_NUM_THREADS="${SLURM_CPUS_PER_TASK:-8}"
+# The Slurm wrapper forwards allocation-derived OMP/MKL limits through
+# APPTAINERENV_*; preserve those and only fall back when they are unset.
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-${SLURM_CPUS_PER_TASK:-8}}"
+export MKL_NUM_THREADS="${MKL_NUM_THREADS:-${SLURM_CPUS_PER_TASK:-8}}"
 runtime_root="${RUNNER_RUNTIME_ROOT:-/opt/revocompute/runtime}"
 task_context_src="${TASK_CONTEXT_SRC:-$runtime_root/common/runtime/task_context.sh}"
 [[ -f "$task_context_src" ]] && source "$task_context_src"
