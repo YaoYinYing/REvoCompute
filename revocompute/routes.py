@@ -2804,7 +2804,12 @@ def preflight_task(task_type: str):
     )
     finding = PreflightFinding(
         code=code,
-        message=str(payload.get("error") or payload.get("message") or "Preflight failed"),
+        # The detail carries the actionable text for a field-level rejection;
+        # the envelope's ``error`` is the category ("Validation failed") and
+        # would otherwise be the only thing the client can show.
+        message=str(
+            detail.get("message") or payload.get("error") or payload.get("message") or "Preflight failed"
+        ),
         **{key: detail[key] for key in ("field", "role", "format", "path") if isinstance(detail.get(key), str)},
     )
     # A Runner admission refusal already names its verdict, reason and recovery

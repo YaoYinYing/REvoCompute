@@ -1,12 +1,12 @@
 # United requirements for ProteinMPNN / HyperMPNN / LigandMPNN / ThermoMPNN-D.
 # Pinned versions from https://github.com/dauparas/LigandMPNN requirements.txt
 # plus unpinned extras from https://github.com/YaoYinYing/ThermoMPNN-D pyproject.toml.
-# This is an inference-only CPU runtime. Upstream LigandMPNN pins CUDA stub
-# wheels and Triton, while ThermoMPNN-D declares torchvision/torchaudio even
-# though its CLI imports none of them. Those packages dominate image size and
-# are intentionally omitted; the definition installs the pinned source with
+# This is an inference-only CUDA runtime (torch 2.2.1+cu121). Upstream
+# LigandMPNN pins Triton, while ThermoMPNN-D declares torchvision/torchaudio
+# even though its CLI imports none of them. Those packages dominate image size
+# and are intentionally omitted; the definition installs the pinned source with
 # --no-deps so they are not pulled back transitively.
---find-links https://data.pyg.org/whl/torch-2.2.1+cpu.html
+--find-links https://data.pyg.org/whl/torch-2.2.1+cu121.html
 biopython==1.79
 dm-tree==0.1.8
 filelock==3.13.1

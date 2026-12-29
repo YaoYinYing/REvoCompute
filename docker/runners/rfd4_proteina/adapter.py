@@ -155,7 +155,7 @@ def prepare_input(condition: Path, scaffold: Path | None, scratch: Path) -> tupl
 def build_command(input_path: Path, output: Path, num_designs: int, steps: int, seed: int,
                   weights: Path = WEIGHTS) -> list[str]:
     if (type(num_designs) is not int or not 1 <= num_designs <= 8
-            or type(steps) is not int or not 1 <= steps <= 500
+            or type(steps) is not int or steps != 60
             or type(seed) is not int or not 0 <= seed <= 2147483647):
         raise ValueError('generation parameter outside supported bounds')
     return [
@@ -315,7 +315,9 @@ def run_task(condition: Path, scaffold: Path | None, output: Path,
     with tempfile.TemporaryDirectory(prefix='rfd4-input-') as temp_dir:
         native_input, examples = prepare_input(condition, scaffold, Path(temp_dir))
         command = build_command(native_input, output, num_designs, steps, seed)
-        subprocess.run(command, check=True, cwd='/opt/RFD4-Proteina')
+        # Upstream writes relative `./runs` scratch state, and the installed
+        # package directory is read-only inside the SIF.
+        subprocess.run(command, check=True, cwd=temp_dir)
     return validate_outputs(output, examples * num_designs)
 
 

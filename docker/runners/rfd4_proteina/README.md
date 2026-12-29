@@ -1,6 +1,6 @@
 # RFD4 Proteina
 
-Pinned source: `RosettaCommons/RFD4-Proteina` at `68058693cb88762a8aaf806571e13b291ce6318a` (BSD-3-Clause). The bounded Task uses the pinned Hydra CLI (`rfd4-generate inputs=... out_dir=... num_replicates=... seed=... generation.args.nsteps=...`) with a YAML/JSON condition specification plus its required CIF scaffold, or with an annotated CIF and no scaffold. It publishes the upstream `inference_samples/*/*_generated.cif` designs, requires the exact expected number of non-empty designs, and selects no inline metrics. Condition satisfaction is computational; it does not establish biochemical activity, binding, or function. The Task requires a GPU (`gpus: true`) because the pinned model runs on an accelerator.
+Pinned source: `RosettaCommons/RFD4-Proteina` at `f9c7483ecdb9057bd0d54b0ee6acc38c1903cc36` (BSD-3-Clause). The bounded Task uses the pinned Hydra CLI (`rfd4-generate inputs=... out_dir=... num_replicates=... seed=... generation.args.nsteps=...`) with a YAML/JSON condition specification plus its required CIF scaffold, or with an annotated CIF and no scaffold. It publishes the upstream `inference_samples/*/*_generated.cif` designs, requires the exact expected number of non-empty designs, and selects no inline metrics. Condition satisfaction is computational; it does not establish biochemical activity, binding, or function. The Task requires a GPU (`gpus: true`) because the pinned model runs on an accelerator.
 
 ## Input contract
 
@@ -8,7 +8,7 @@ A YAML/JSON specification is a mapping of named designs. Each design accepts the
 
 The `scaffold` input is conditionally required: supply exactly one CIF with a YAML/JSON specification, and omit it for an annotated CIF. The adapter rejects the wrong combination before dispatch to the upstream program.
 
-`num_designs` is upstream `num_replicates`: it is the number of candidates per named design (or per annotated CIF). A specification with N named designs therefore produces N x `num_designs` candidate CIFs, and a run that produces any other count of valid designs fails. This Task deliberately changes two upstream defaults: 200 diffusion steps instead of 60, and seed 0 instead of a random seed.
+`num_designs` is upstream `num_replicates`: it is the number of candidates per named design (or per annotated CIF). A specification with N named designs therefore produces N x `num_designs` candidate CIFs, and a run that produces any other count of valid designs fails. This Task runs the pinned checkpoint's 60-step recycle schedule and uses seed 0 instead of a random seed.
 
 ## Model asset provenance (source identity verified; not downloaded)
 
@@ -50,9 +50,9 @@ The pinned release publishes an example generated design at `examples/enzyme_des
 
 The family parser accepts it and the `inference_samples/*/*_generated.cif` pattern matches the native output name. This is upstream example output, not a run of this Runner; live generation still requires the provisioned weights, a built SIF, and a GPU. The declared smoke specification uses the upstream token grammar and its preserved ranges fit the scaffold (a fast fixture-consistency test enforces this).
 
-## Environment (CUDA 12 profile)
+## Environment (CUDA 13 profile)
 
-The pinned upstream selects its CUDA profile explicitly: `cu13 -> --extra all-cuda13 --torch-backend cu130`, `cu12 -> --extra all-cuda12 --torch-backend cu126`. This image uses the CUDA 12 profile so the base and compiled wheels share one CUDA minor: `nvidia/cuda:12.6.3-cudnn-runtime-ubuntu24.04` pinned by digest, with `requirements.lock` generated from `requirements.in` for `torch 2.14.1+cu126`, the fused `cuequivariance-ops-*-cu12` kernels, `tmol-ops-cu12`, and `atomworks 3.0.4`. The lock deliberately contains no `rfd4-proteina` distribution: the build installs the lock with `--require-hashes`, then installs the pinned upstream wheel from commit `68058693cb88762a8aaf806571e13b291ce6318a` with `--no-build-isolation --no-deps`, and runs `uv pip check`. `%test` imports the real chain (`torch`, `atomworks`, `rfproteina`, `cuequivariance_torch`, TMol's compiled LJ/LK operator, and OpenBabel) and asserts `torch.version.cuda == "12.6"` and the pinned torch version.
+The pinned upstream selects its CUDA profile explicitly: `cu13 -> --extra all-cuda13 --torch-backend cu130`, `cu12 -> --extra all-cuda12 --torch-backend cu126`. This image uses the CUDA 13 profile so the base and compiled wheels share one CUDA minor: `nvidia/cuda:13.0.3-cudnn-runtime-ubuntu24.04` pinned by digest, with `requirements.lock` generated from `requirements.in` for `torch 2.14.1+cu130`, the fused `cuequivariance-ops-*-cu13` kernels, `tmol-ops-cu13`, the BioIR runtime, and `atomworks 3.0.4`. The lock deliberately contains no `rfd4-proteina` distribution: the build installs the lock with `--require-hashes`, then installs the pinned upstream wheel from commit `f9c7483ecdb9057bd0d54b0ee6acc38c1903cc36` with `--no-build-isolation --no-deps`, and runs `uv pip check`. `%test` imports the real chain (`torch`, `atomworks`, `bionemo_ir`, `rfproteina`, `cuequivariance_torch`, TMol's compiled LJ/LK operator, and OpenBabel) and asserts `torch.version.cuda == "13.0"` and the pinned torch version.
 
 No SIF build was authorized for this branch, so the image, `%test`, lock installation, and upstream inference have not been executed. They remain the host gate.
 

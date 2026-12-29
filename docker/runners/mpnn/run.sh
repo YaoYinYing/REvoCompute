@@ -1,5 +1,9 @@
 #!/bin/bash
 set -e
+# Slurm --cpus-per-task constrains accounting, not the OpenMP/MKL pools. Torch
+# otherwise starts one intra-op thread per core in every process.
+export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-8}"
+export MKL_NUM_THREADS="${SLURM_CPUS_PER_TASK:-8}"
 runtime_root="${RUNNER_RUNTIME_ROOT:-/opt/revocompute/runtime}"
 task_context_src="${TASK_CONTEXT_SRC:-$runtime_root/common/runtime/task_context.sh}"
 [[ -f "$task_context_src" ]] && source "$task_context_src"
@@ -167,7 +171,7 @@ PY
       --designs_per_batch "${designs_per_batch}"
       --inputs_processed_simultaneously "${inputs_simultaneously}"
       --model_weights_path "${laser_weights}"
-      --device cpu
+      --device cuda
     )
     for key in chi_min_p seq_min_p disabled_residues ala_budget gly_budget fs_calc_ca_distance \
       fs_calc_burial_hull_alpha_value sequence_temp first_shell_sequence_temp chi_temp \
