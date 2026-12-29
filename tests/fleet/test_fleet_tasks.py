@@ -69,7 +69,7 @@ def test_task_type_api_exposes_runtime_family_and_gpu_contract(monkeypatch, tmp_
     assert form_response.status_code == 200
     form = form_response.get_json()
     assert form["runtime_family"] == "mpnn"
-    assert form["gpus"] is False
+    assert form["gpus"] is True
     # Resource usage is not part of the user-facing submission review.
     assert "resources" not in form
     assert form["definition_version"] == 4
