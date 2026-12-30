@@ -416,19 +416,19 @@ class _PeakMonitor(threading.Thread):
         self.interval = interval
         self.peak_mb = self.baseline_mb
         self.samples = 0
-        self._stop = threading.Event()
+        self._stop_event = threading.Event()
 
     def run(self) -> None:
-        while not self._stop.is_set():
+        while not self._stop_event.is_set():
             used = _probe_used_mb()
             if used is not None:
                 self.samples += 1
                 if used > self.peak_mb:
                     self.peak_mb = used
-            self._stop.wait(self.interval)
+            self._stop_event.wait(self.interval)
 
     def stop(self) -> int:
-        self._stop.set()
+        self._stop_event.set()
         self.join(timeout=6.0)
         return self.peak_mb
 

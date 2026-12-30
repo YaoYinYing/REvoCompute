@@ -12,6 +12,7 @@ import json
 import os
 import stat
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -663,6 +664,15 @@ def test_cf_af3_result_workspace_resolves_member_and_sample_outputs(tmp_path, mo
     assert "member_a/seed-1_sample-0/member_a_seed-1_sample-0_model.cif" in structures
     assert "batch_summary.json" in by_id["prediction_data"]["sources"]["items"]
     assert (ROOT / "docker/runners/colabfold_cuda/storyboard/storyboard.yaml").is_file()
+
+
+def test_peak_monitor_stops_while_sampling(adapter, monkeypatch):
+    monkeypatch.setattr(adapter, "_probe_used_mb", lambda: 2048)
+    monitor = adapter._PeakMonitor(1000, interval=0.01)
+    monitor.start()
+    time.sleep(0.05)
+
+    assert monitor.stop() == 2048
 
 
 def test_shared_alphafold3_policy_resolves_for_both_families(tmp_path, monkeypatch):
