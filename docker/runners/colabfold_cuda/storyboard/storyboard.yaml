@@ -1,0 +1,7 @@
+identifier: cf-af3-result
+entrypoint: ./index.js
+requires:
+  - structures
+  - confidences
+optional:
+  - summaries

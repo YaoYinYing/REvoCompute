@@ -192,3 +192,10 @@ AlphaFold 3 source is licensed under Apache-2.0. The model parameters, generated
 database search software have distinct terms that operators must review. The access policy links to the current official
 [Model Parameters Terms of Use](https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md) without
 reproducing them or treating approval as proof of legal eligibility.
+
+The `colabfold_cuda` runtime family's `cf_af3` task runs the native
+`sokrypton/colabfold-cuda` AlphaFold 3 binary with the same restricted model
+parameters and reuses the identical `alphafold3_noncommercial` policy document,
+so the same entitlement covers both AlphaFold 3 runtime families. Its weights
+and local CCD dictionary are mounted read-only from
+`/mnt/db/weights/colabfold-cuda` and are absent from public catalog metadata.

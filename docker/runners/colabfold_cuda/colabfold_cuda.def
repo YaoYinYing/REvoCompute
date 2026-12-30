@@ -1,0 +1,84 @@
+Bootstrap: docker
+From: nvidia/cuda:12.8.1-devel-ubuntu24.04
+
+%post
+    set -eu
+    export DEBIAN_FRONTEND=noninteractive
+    export HOME=/root
+    # Package mirrors are reached through the build proxy when one is
+    # configured; keep curl from being interrupted by a transient stall.
+    retry() {
+        local attempt
+        for attempt in 1 2 3 4; do
+            "$@" && return 0
+            sleep $((attempt * 3))
+        done
+        return 1
+    }
+    retry apt-get -o Acquire::Retries=5 update
+    retry apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
+        ca-certificates curl gzip git g++ python3 libzstd1
+    rm -rf /var/lib/apt/lists/*
+    # CUDA 12.8 keeps CUPTI headers in include/; upstream build.sh probes
+    # extras/CUPTI/include, so expose the headers where it looks.
+    test -f /usr/local/cuda/include/cupti.h
+    mkdir -p /usr/local/cuda/extras/CUPTI/include
+    for header in /usr/local/cuda/include/cupti*.h; do
+        ln -sf "$header" /usr/local/cuda/extras/CUPTI/include/
+    done
+    test -f /usr/local/cuda/extras/CUPTI/include/cupti.h
+
+    git config --global --add safe.directory /opt/colabfold-cuda
+    git config --global --add safe.directory /opt/colabfold-cuda/cpp
+    mkdir -p /opt/colabfold-cuda
+    git -C /opt/colabfold-cuda init -q
+    git -C /opt/colabfold-cuda remote add origin https://github.com/sokrypton/colabfold-cuda.git
+    retry git -C /opt/colabfold-cuda fetch --depth 1 origin 0f3d236d61c9ad916d27fa5ab3e7cd1f406706ce
+    git -C /opt/colabfold-cuda checkout -q --detach FETCH_HEAD
+
+    # Populate the pinned cpp submodule explicitly so its commit is verified
+    # rather than floating with the superproject's default branch.
+    mkdir -p /opt/colabfold-cuda/cpp
+    git -C /opt/colabfold-cuda/cpp init -q
+    git -C /opt/colabfold-cuda/cpp remote add origin https://github.com/sokrypton/colabfold-cpp.git
+    retry git -C /opt/colabfold-cuda/cpp fetch --depth 1 origin cbd0adca428ceefd55e8bfb8e9b69a58295dc79e
+    git -C /opt/colabfold-cuda/cpp checkout -q --detach FETCH_HEAD
+    test "$(git -C /opt/colabfold-cuda/cpp rev-parse HEAD)" = "cbd0adca428ceefd55e8bfb8e9b69a58295dc79e"
+
+    cd /opt/colabfold-cuda
+    bash build.sh af3 --archs="80"
+    test -x /opt/colabfold-cuda/cf-af3
+    test -x /opt/colabfold-cuda/cpp/featurise/fetch-weights
+    test -x /opt/colabfold-cuda/cpp/featurise/af3-featurise
+
+    # The SIF carries only the pinned native binary; REvoCompute's runtime
+    # overlay is mounted at execution time.
+    rm -rf /opt/colabfold-cuda/.git /opt/colabfold-cuda/cpp/.git /opt/colabfold-cuda/build.log \
+        /opt/colabfold-cuda/build.pid
+    mkdir -p /opt/revocompute/runtime
+    chmod 0555 /opt/revocompute/runtime
+
+%environment
+    export PATH=/opt/colabfold-cuda:/opt/colabfold-cuda/cpp/featurise:${PATH}
+    export LD_LIBRARY_PATH=/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+    export HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= http_proxy= https_proxy= all_proxy= NO_PROXY= no_proxy=
+
+%test
+    set -e
+    test -x /opt/colabfold-cuda/cf-af3
+    test -x /opt/colabfold-cuda/cpp/featurise/featurise
+    test -L /opt/colabfold-cuda/cpp/featurise/fetch-weights
+    test -x /opt/colabfold-cuda/cpp/featurise/af3-featurise
+    python3 -c 'import sys; assert sys.version_info[:2] >= (3, 12)'
+    /opt/colabfold-cuda/cf-af3 --help >/dev/null
+    ldd /opt/colabfold-cuda/cf-af3 | grep -q 'libcublas'
+    test -d /opt/revocompute/runtime
+    test ! -e /app/revocompute
+
+%labels
+    org.revocompute.colabfold_cuda.commit 0f3d236d61c9ad916d27fa5ab3e7cd1f406706ce
+    org.revocompute.colabfold_cpp.commit cbd0adca428ceefd55e8bfb8e9b69a58295dc79e
+    org.revocompute.cuda.archs sm_80
+
+%runscript
+    exec /bin/bash /opt/revocompute/runtime/colabfold_cuda/run.sh "$@"

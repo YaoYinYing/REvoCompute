@@ -1,0 +1,32 @@
+version: 1
+collections:
+  smoke:
+    cases:
+    - id: minimal-cf-af3
+      task: cf_af3
+      input: {roles: {specification: [tests/data/colabfold_cuda/af3_tiny_a.json]}}
+      parameters:
+        num_recycles: 1
+        num_diffusion_samples: 1
+        save_embeddings: false
+        save_distogram: false
+    - id: multi-member-cf-af3
+      task: cf_af3
+      input:
+        roles:
+          specification:
+          - tests/data/colabfold_cuda/af3_tiny_a.json
+          - tests/data/colabfold_cuda/af3_tiny_b.json
+      parameters:
+        num_recycles: 1
+        num_diffusion_samples: 1
+        save_embeddings: false
+        save_distogram: false
+    - id: multi-seed-cf-af3
+      task: cf_af3
+      input: {roles: {specification: [tests/data/colabfold_cuda/af3_multi_seed.json]}}
+      parameters:
+        num_recycles: 1
+        num_diffusion_samples: 1
+        save_embeddings: false
+        save_distogram: false

@@ -1,0 +1,17 @@
+result:
+  files:
+    structures:
+      pattern: '*/*_model.cif'
+      cardinality: many
+      required: true
+      type: structure
+    summaries:
+      pattern: '*/*_summary_confidences.json'
+      cardinality: many
+      required: false
+      type: json
+    confidences:
+      pattern: '*/*_confidences.json'
+      cardinality: many
+      required: true
+      type: json

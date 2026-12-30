@@ -1,0 +1,12 @@
+# Native colabfold-cuda runtime settings. The restricted AlphaFold 3 weights
+# and the local CCD dictionary remain operator-managed and are mounted
+# read-only for scheduled runner processes; no runtime downloads are performed.
+mounts:
+  - host_path: "/mnt/db/weights/colabfold-cuda"
+    container_path: "/mnt/db/weights/colabfold-cuda"
+    mode: "ro"
+env:
+  COLABFOLD_CUDA_ASSET_ROOT: "/mnt/db/weights/colabfold-cuda"
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+max_runtime_seconds: 86400

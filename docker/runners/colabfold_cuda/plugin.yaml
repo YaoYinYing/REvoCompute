@@ -1,0 +1,28 @@
+api_version: 1
+id: colabfold_cuda
+version: '1'
+runtime:
+  image_artifact: colabfold_cuda_v1.sif
+  definition: colabfold_cuda.def
+  # Build inputs are SIF inputs: the pinned upstream provenance and the
+  # definition itself. REvoCompute's entrypoint, adapter, asset manifest and
+  # shared persistent lifecycle are runtime_overlay, delivered as an immutable
+  # bundle mounted at /opt/revocompute/runtime.
+  build_inputs:
+  - colabfold_cuda/upstream.json
+  runtime_overlay:
+  - common/runtime/
+  - colabfold_cuda/run.sh
+  - colabfold_cuda/adapter.py
+  - colabfold_cuda/model-assets.sha256
+  entrypoint:
+  - bash
+  - /opt/revocompute/runtime/colabfold_cuda/run.sh
+  access_policy: alphafold3_noncommercial
+tasks:
+- tasks/cf_af3/task.yaml
+access_policies:
+- common/policy/alphafold3_noncommercial.yaml
+contributions:
+  access_policies:
+  - alphafold3_noncommercial

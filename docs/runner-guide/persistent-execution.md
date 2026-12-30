@@ -38,6 +38,11 @@ successfully processed items; an item that requires a runtime restart is the
 exception, described under *Bounded recovery* below. A family entrypoint is a
 thin adapter: read `task.json`, build the work items and the execution config,
 call `execute_task`.
+ A family may own the model through a
+long-lived external process instead of loading it in-process; the lifecycle then
+treats that process as the task runtime, still starts it once in
+`initialize_runtime`, and rebuilds it under the same bounded runtime-restart
+budget when a fatal device fault makes it unusable.
 
 ## Work-item state and task outcome
 
